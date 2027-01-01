@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Loopstamp</title>
+  <meta property="og:title" content="Loopstamp · Make a GIF that fits">
+  <meta property="og:description" content="Record a screen or drop a video, cover a private detail and set a file size limit. Everything runs in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://majkey25.github.io/Loopstamp/">
+  <meta property="og:image" content="https://raw.githubusercontent.com/Majkey25/Loopstamp/main/docs/desktop.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="description" content="Record your screen or open a video, trim it, and export a GIF that fits your size limit.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#191b1e">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./studio.mjs"></script>
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-brand" viewBox="0 0 64 64">
+      <path fill="#c9f23a" d="M4 4h6a3.25 3.25 0 0 0 6.5 0h6a3.25 3.25 0 0 0 6.5 0h6a3.25 3.25 0 0 0 6.5 0h6a3.25 3.25 0 0 0 6.5 0h6v6a3.25 3.25 0 0 0 0 6.5v6a3.25 3.25 0 0 0 0 6.5v6a3.25 3.25 0 0 0 0 6.5v6a3.25 3.25 0 0 0 0 6.5v6h-6a3.25 3.25 0 0 0-6.5 0h-6a3.25 3.25 0 0 0-6.5 0h-6a3.25 3.25 0 0 0-6.5 0h-6a3.25 3.25 0 0 0-6.5 0h-6v-6a3.25 3.25 0 0 0 0-6.5v-6a3.25 3.25 0 0 0 0-6.5v-6a3.25 3.25 0 0 0 0-6.5v-6a3.25 3.25 0 0 0 0-6.5z"/>
+      <path fill="none" stroke="#171a0c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M39 22.5a11 11 0 0 1 0 22H25a11 11 0 0 1 0-22h2.5M22.5 16l6.5 6.5-6.5 6.5"/>
+    </symbol>
+    <symbol id="i-open" viewBox="0 0 16 16"><path d="M2.5 4.5v7a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H8l-1.5-2h-3a1 1 0 0 0-1 1Z"/></symbol>
+    <symbol id="i-record" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle class="solid" cx="8" cy="8" r="2.75"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 16 16"><rect class="solid" x="3.5" y="3.5" width="9" height="9" rx="1.5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 16 16"><path class="solid" d="M4.5 3.1v9.8a.6.6 0 0 0 .92.5l7.6-4.9a.6.6 0 0 0 0-1l-7.6-4.9a.6.6 0 0 0-.92.5Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 16 16"><rect class="solid" x="3.5" y="2.75" width="3.25" height="10.5" rx=".8"/><rect class="solid" x="9.25" y="2.75" width="3.25" height="10.5" rx=".8"/></symbol>
+    <symbol id="i-back" viewBox="0 0 16 16"><path d="M4 4v8"/><path class="solid" d="M12 4.2v7.6L6.3 8Z"/></symbol>
+    <symbol id="i-forward" viewBox="0 0 16 16"><path d="M12 4v8"/><path class="solid" d="M4 4.2v7.6L9.7 8Z"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 16 16"><path d="M3 8V7a2.5 2.5 0 0 1 2.5-2.5H12M10 2.5l2 2-2 2M13 8v1a2.5 2.5 0 0 1-2.5 2.5H4M6 13.5l-2-2 2-2"/></symbol>
+    <symbol id="i-in" viewBox="0 0 16 16"><path d="M6 3H3.5v10H6M13 8H7.5M9.5 6l-2 2 2 2"/></symbol>
+    <symbol id="i-out" viewBox="0 0 16 16"><path d="M10 3h2.5v10H10M3 8h5.5M6.5 6l2 2-2 2"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 16 16"><path d="M2.5 3.5v9M13.5 3.5v9M5 8h6M6.6 6.2 4.8 8l1.8 1.8M9.4 6.2 11.2 8 9.4 9.8"/></symbol>
+    <symbol id="i-cover" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><rect class="solid" x="4.5" y="6.25" width="7" height="3.5" rx=".5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></symbol>
+    <symbol id="i-download" viewBox="0 0 16 16"><path d="M8 2.5v8M5 7.5l3 3 3-3M3 13.5h10"/></symbol>
+    <symbol id="i-return" viewBox="0 0 16 16"><path d="M6.5 4 2.5 8l4 4M3 8h10.5"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 16 16"><path d="M3 3.2v3.3h3.3M3.3 6.3a5 5 0 1 1-.2 3"/></symbol>
+    <symbol id="i-keys" viewBox="0 0 16 16"><rect x="1.5" y="3.75" width="13" height="8.5" rx="1.5"/><path d="M4.2 6.6h.01M6.75 6.6h.01M9.25 6.6h.01M11.8 6.6h.01M5.5 9.6h5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.4M8 10.9h.01"/></symbol>
+  </svg>
+
+  <div class="app" id="app" data-mode="loading">
+    <header class="topbar">
+      <h1 class="brand"><svg aria-hidden="true"><use href="#i-brand"/></svg>Loopstamp</h1>
+
+      <div class="clip">
+        <span class="clip-name" id="clip-name">Loading</span>
+        <span class="clip-meta" id="clip-meta"></span>
+        <button class="link" id="restore" type="button" hidden><svg aria-hidden="true"><use href="#i-restore"/></svg>Restore example</button>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-button keys-button" type="button" popovertarget="shortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts"><svg aria-hidden="true"><use href="#i-keys"/></svg></button>
+        <button class="button" id="open" type="button" aria-label="Open video"><svg aria-hidden="true"><use href="#i-open"/></svg><span>Open<span class="wide"> video</span></span></button>
+        <button class="button record" id="record" type="button" aria-label="Record screen"><svg aria-hidden="true"><use href="#i-record"/></svg><span>Record<span class="wide"> screen</span></span></button>
+        <input class="sr" id="file" type="file" accept="video/*" tabindex="-1" aria-hidden="true">
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage" aria-labelledby="stage-title">
+        <h2 class="sr" id="stage-title">Preview</h2>
+
+        <div class="frame" id="frame" data-show="edit loading requesting recording exporting">
+          <canvas id="preview" role="img" aria-label="Clip preview"></canvas>
+          <div class="cover" id="cover" role="group" tabindex="0" aria-label="Privacy cover. Arrow keys move it. Shift and arrow keys resize it. Delete clears it." hidden>
+            <i data-corner="nw"></i><i data-corner="ne"></i><i data-corner="sw"></i><i data-corner="se"></i>
+          </div>
+          <div class="draw-layer" id="draw-layer" role="button" tabindex="0" aria-label="Drag to draw the cover, or press Enter to place it in the center" hidden>
+            <p>Drag over the area to hide</p>
+          </div>
+
+          <div class="veil" data-show="loading" hidden><p id="loading-text">Opening clip</p></div>
+          <div class="veil" data-show="requesting" hidden><p>Choose what to share</p></div>
+          <div class="veil" data-show="recording" hidden>
+            <p class="rec-label"><span class="rec-dot" aria-hidden="true"></span><span id="rec-label">Recording</span></p>
+            <p class="rec-time" id="rec-time" role="timer">0:00</p>
+            <button class="button solid-red" id="stop" type="button"><svg aria-hidden="true"><use href="#i-stop"/></svg>Stop recording</button>
+          </div>
+        </div>
+
+        <div class="result-view" data-show="result" hidden>
+          <img id="result-image" alt="">
+          <canvas id="result-still" role="img" aria-label="First frame of the exported GIF" hidden></canvas>
+        </div>
+
+      </section>
+
+      <div class="notice" id="notice" hidden>
+        <svg aria-hidden="true"><use href="#i-alert"/></svg>
+        <p id="notice-text" role="status"></p>
+        <button class="icon-button" id="notice-close" type="button" aria-label="Dismiss message"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+
+      <section class="deck" id="deck" aria-labelledby="deck-title" data-show="edit loading requesting recording exporting">
+        <h2 class="sr" id="deck-title">Playback and trim</h2>
+        <div class="transport">
+          <div class="transport-buttons">
+            <button class="play" id="play" type="button" aria-label="Play" title="Play or pause (Space)">
+              <svg class="when-paused" aria-hidden="true"><use href="#i-play"/></svg><svg class="when-playing" aria-hidden="true"><use href="#i-pause"/></svg>
+            </button>
+            <button class="icon-button" id="step-back" type="button" aria-label="Previous frame" title="Previous frame (Left arrow)"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+            <button class="icon-button" id="step-forward" type="button" aria-label="Next frame" title="Next frame (Right arrow)"><svg aria-hidden="true"><use href="#i-forward"/></svg></button>
+            <button class="icon-button toggle" id="loop" type="button" aria-label="Loop playback" aria-pressed="true" title="Loop playback (L)"><svg aria-hidden="true"><use href="#i-loop"/></svg></button>
+          </div>
+          <p class="clock"><span id="clock">0:00.00</span> <span class="clock-total" id="clock-total"></span></p>
+          <div class="marks">
+            <div class="mark">
+              <button class="icon-button" id="mark-in" type="button" aria-label="Set in point at playhead" title="Set in point at playhead (I)"><svg aria-hidden="true"><use href="#i-in"/></svg></button>
+              <label for="in-time">In</label>
+              <input id="in-time" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="mark">
+              <button class="icon-button" id="mark-out" type="button" aria-label="Set out point at playhead" title="Set out point at playhead (O)"><svg aria-hidden="true"><use href="#i-out"/></svg></button>
+              <label for="out-time">Out</label>
+              <input id="out-time" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+            </div>
+            <output class="length" id="length" for="in-time out-time"></output>
+            <button class="icon-button" id="reset-range" type="button" aria-label="Reset trim" title="Reset trim"><svg aria-hidden="true"><use href="#i-fit"/></svg></button>
+          </div>
+        </div>
+
+        <div class="timeline" id="timeline">
+          <div class="ruler" id="ruler" aria-hidden="true"></div>
+          <div class="film" id="film">
+            <canvas id="film-canvas" aria-hidden="true"></canvas>
+            <div class="shade shade-before"></div>
+            <div class="shade shade-after"></div>
+          </div>
+          <div class="selection" aria-hidden="true"></div>
+          <div class="handle handle-in" id="handle-in" data-drag="start" role="slider" tabindex="0" aria-label="In point"></div>
+          <div class="handle handle-out" id="handle-out" data-drag="end" role="slider" tabindex="0" aria-label="Out point"></div>
+          <div class="slide" id="slide" data-drag="range" role="slider" tabindex="0" aria-label="Move selection" hidden></div>
+          <div class="playhead" id="playhead" data-drag="time" role="slider" tabindex="0" aria-label="Playhead"></div>
+        </div>
+      </section>
+
+      <section class="result-bar" data-show="result" aria-label="GIF preview" hidden>
+        <button class="button" id="result-toggle" type="button"><svg aria-hidden="true"><use id="result-toggle-icon" href="#i-pause"/></svg><span id="result-toggle-text">Pause</span></button>
+        <p id="result-scale"></p>
+      </section>
+
+      <section class="inspector" aria-labelledby="inspector-title" data-show="edit loading requesting recording exporting">
+        <h2 class="sr" id="inspector-title">Export settings</h2>
+        <div class="settings" id="settings">
+          <div class="setting">
+            <h3 id="preset-title">Preset</h3>
+            <div class="presets" id="presets" role="radiogroup" aria-labelledby="preset-title"></div>
+          </div>
+
+          <div class="setting">
+            <div class="setting-head">
+              <h3 id="width-title">Width</h3>
+              <label class="number"><input id="width" type="number" inputmode="numeric" step="1" aria-label="Custom width in pixels"><span>px</span></label>
+            </div>
+            <div class="segments" id="width-options" role="radiogroup" aria-labelledby="width-title"></div>
+          </div>
+
+          <div class="setting">
+            <div class="setting-head">
+              <h3 id="fps-title">Frame rate</h3>
+              <label class="number"><input id="fps" type="number" inputmode="numeric" min="5" max="24" step="1" aria-label="Custom frame rate" aria-describedby="fps-help"><span>fps</span></label>
+            </div>
+            <div class="segments" id="fps-options" role="radiogroup" aria-labelledby="fps-title" aria-describedby="fps-help"></div>
+            <p class="help" id="fps-help"></p>
+          </div>
+
+          <div class="setting">
+            <h3 id="limit-title">Size limit</h3>
+            <div class="segments" id="limit-options" role="radiogroup" aria-labelledby="limit-title"></div>
+          </div>
+
+          <div class="setting">
+            <div class="setting-head">
+              <h3>Privacy cover</h3>
+              <button class="link" id="clear-cover" type="button" hidden>Clear</button>
+            </div>
+            <p class="help" id="cover-help">Hide one area behind a solid block in every frame.</p>
+            <div class="cover-fields" id="cover-fields" role="group" aria-label="Cover position in percent" hidden>
+              <label><span>X</span><input id="cover-x" type="number" min="0" max="99" step="1" aria-label="Cover left edge, percent"></label>
+              <label><span>Y</span><input id="cover-y" type="number" min="0" max="99" step="1" aria-label="Cover top edge, percent"></label>
+              <label><span>W</span><input id="cover-w" type="number" min="1" max="100" step="1" aria-label="Cover width, percent"></label>
+              <label><span>H</span><input id="cover-h" type="number" min="1" max="100" step="1" aria-label="Cover height, percent"></label>
+            </div>
+            <button class="button block" id="draw-cover" type="button" aria-pressed="false" title="Draw cover (C)"><svg aria-hidden="true"><use href="#i-cover"/></svg><span id="draw-cover-text">Draw cover</span></button>
+          </div>
+        </div>
+
+        <dl class="summary">
+          <div><dt>Output</dt><dd id="sum-size"></dd></div>
+          <div><dt>Length</dt><dd id="sum-length"></dd></div>
+          <div><dt>Frames</dt><dd id="sum-frames"></dd></div>
+        </dl>
+
+        <div class="actions">
+          <p class="export-error" id="export-error" role="alert" hidden></p>
+          <button class="cta" id="export" type="button" title="Export GIF (Ctrl or Command + Enter)" data-show="edit loading requesting recording"><span id="export-text">Export GIF</span></button>
+          <div class="exporting" data-show="exporting" hidden>
+            <div class="exporting-text"><span id="progress-text">Starting</span><span id="progress-value">0%</span></div>
+            <progress id="progress" max="1" value="0" aria-label="Export progress"></progress>
+            <button class="button block" id="cancel" type="button">Cancel</button>
+          </div>
+          <p class="local">Your clip stays on this device.</p>
+        </div>
+      </section>
+
+      <section class="inspector result-panel" data-show="result" aria-labelledby="result-title" hidden>
+        <div class="result-body">
+          <h2 id="result-title" tabindex="-1">Your GIF is ready</h2>
+          <p class="result-size" id="result-size"></p>
+          <p class="result-bytes" id="result-bytes"></p>
+          <p class="result-limit" id="result-limit"><svg aria-hidden="true"><use id="result-limit-icon" href="#i-check"/></svg><span id="result-limit-text"></span></p>
+          <dl class="summary">
+            <div><dt>Dimensions</dt><dd id="result-dimensions"></dd></div>
+            <div><dt>Frame rate</dt><dd id="result-fps"></dd></div>
+            <div><dt>Frames</dt><dd id="result-frames"></dd></div>
+            <div><dt>Length</dt><dd id="result-length"></dd></div>
+            <div><dt>Privacy cover</dt><dd id="result-cover"></dd></div>
+            <div><dt>File name</dt><dd id="result-name"></dd></div>
+          </dl>
+          <p class="help" id="result-note" hidden></p>
+        </div>
+        <div class="actions">
+          <a class="cta" id="download"><svg aria-hidden="true"><use href="#i-download"/></svg>Download .gif</a>
+          <button class="button block" id="edit-again" type="button"><svg aria-hidden="true"><use href="#i-return"/></svg>Edit again</button>
+        </div>
+      </section>
+    </main>
+
+    <div class="drop" id="drop" hidden><p><svg aria-hidden="true"><use href="#i-open"/></svg>Drop a video to open it</p></div>
+
+    <div class="shortcuts" id="shortcuts" popover role="dialog" aria-labelledby="shortcuts-title">
+      <h2 id="shortcuts-title">Shortcuts</h2>
+      <dl>
+        <div><dt>Play or pause</dt><dd><kbd>Space</kbd></dd></div>
+        <div><dt>Step one frame</dt><dd><kbd>←</kbd><kbd>→</kbd></dd></div>
+        <div><dt>Step one second</dt><dd><kbd>Shift</kbd><kbd>←</kbd><kbd>→</kbd></dd></div>
+        <div><dt>Go to in or out</dt><dd><kbd>Home</kbd><kbd>End</kbd></dd></div>
+        <div><dt>Set in or out</dt><dd><kbd>I</kbd><kbd>O</kbd></dd></div>
+        <div><dt>Loop playback</dt><dd><kbd>L</kbd></dd></div>
+        <div><dt>Draw cover</dt><dd><kbd>C</kbd></dd></div>
+        <div><dt>Export GIF</dt><dd><kbd>Ctrl</kbd><kbd>Enter</kbd></dd></div>
+      </dl>
+      <label class="check"><input id="shortcuts-on" type="checkbox" checked>Use single-key shortcuts</label>
+    </div>
+  </div>
+  <noscript><p class="noscript">Loopstamp needs JavaScript to edit and export clips.</p></noscript>
+</body>
+</html>

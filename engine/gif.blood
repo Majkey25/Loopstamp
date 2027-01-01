@@ -1,0 +1,123 @@
+namespace loopstamp
+
+// GIF codes are least-significant bit first, up to 12 bits. Each call
+// overwrites unused high bits, including those from an earlier frame.
+priv fn put(mut data: [u8], bit: u64, code: i32) {
+    let i = bit >> 3
+    let shift = bit & 7
+    let low = data[i].to_u64() & ((1 << shift) - 1)
+    let word = low | (code.to_u64() << shift)
+    data[i] = (word & 255).to_u8()
+    data[i + 1] = ((word >> 8) & 255).to_u8()
+    data[i + 2] = (word >> 16).to_u8()
+}
+
+// Layout: four little endian u16 fields, then the packed LZW stream.
+// Prefix codes and one-byte suffixes fit into a single 20-bit key.
+priv fn compress(indices: [u8], n: u64, mut dict: [i32], mut data: [u8]) -> i32 {
+    for s in 0..8192 { dict[s] = 0 }
+    let bits: u64 = 9
+    let next: i32 = 258
+    put(mut data, 64, 256)
+    let at: u64 = 73
+    let prefix = indices[0].to_i32()
+    for i in 1..n {
+        let v = indices[i].to_i32()
+        let key = prefix * 256 + v
+        let slot = (((key ^ (key >> 7)) & 8191) * 40503 & 8191).to_u64()
+        while dict[slot] != 0 && dict[slot] != key + 1 { slot = (slot + 1) & 8191 }
+        if dict[slot] != 0 {
+            prefix = dict[8192 + slot]
+        } else {
+            put(mut data, at, prefix)
+            at += bits
+            // The decoder learns a phrase one emitted code behind the encoder.
+            if next.to_u64() == (1 << bits) && bits < 12 { bits += 1 }
+            if next < 4096 {
+                dict[slot] = key + 1
+                dict[8192 + slot] = next
+                next += 1
+            } else {
+                put(mut data, at, 256)
+                at += bits
+                for s in 0..8192 { dict[s] = 0 }
+                next = 258
+                bits = 9
+            }
+            prefix = v
+        }
+    }
+    put(mut data, at, prefix)
+    at += bits
+    if next.to_u64() == (1 << bits) && bits < 12 { bits += 1 }
+    put(mut data, at, 257)
+    ((at + bits + 7) >> 3).to_i32()
+}
+
+priv fn field(mut data: [u8], offset: u64, value: u64) {
+    data[offset] = (value & 255).to_u8()
+    data[offset + 1] = (value >> 8).to_u8()
+}
+
+// Use a fixed global palette. A delta only needs the bounding rectangle of
+// the changed pixels. Interior pixels that stayed the same use index 255.
+@export("frame")
+pub fn frame(width: i32, height: i32, first: i32, rgba: [u8], lut: [u8], mut prev: [u8], mut delta: [u8], mut dict: [i32], mut data: [u8]) -> i32 {
+    if width <= 0 || height <= 0 || width > 65535 || height > 65535 { return -1 }
+    let w = width.to_u64()
+    let h = height.to_u64()
+    let n = w * h
+    if n > 4194304 || rgba.len() != 4 * n || lut.len() < 32768 || prev.len() < n || delta.len() < n { return -2 }
+    if dict.len() < 16384 || data.len() < 2 * n + 32 { return -3 }
+    let left = w
+    let right: u64 = 0
+    let top = h
+    let bottom: u64 = 0
+    for y in 0..h {
+        for x in 0..w {
+            let i = y * w + x
+            let color = lut[bin(rgba, i * 4)]
+            if first == 0 && color == prev[i] {
+                delta[i] = 255
+            } else {
+                prev[i] = color
+                delta[i] = color
+                left = std.num.min(left, x)
+                right = std.num.max(right, x)
+                top = std.num.min(top, y)
+                bottom = std.num.max(bottom, y)
+            }
+        }
+    }
+    if left == w { return 0 }
+    let wide = right - left + 1
+    let tall = bottom - top + 1
+    if wide != w || top != 0 {
+        for y in 0..tall {
+            for x in 0..wide { delta[y * wide + x] = delta[(top + y) * w + left + x] }
+        }
+    }
+    field(mut data, 0, left)
+    field(mut data, 2, top)
+    field(mut data, 4, wide)
+    field(mut data, 6, tall)
+    compress(delta, wide * tall, mut dict, mut data)
+}
+
+test "packed codes start with clear and preserve lower bits" {
+    let data: [u8; 6] = [255, 255, 255, 255, 255, 255]
+    put(mut data, 0, 256)
+    put(mut data, 9, 3)
+    put(mut data, 18, 257)
+    assert data[0] == 0
+    assert data[1] == 7
+    assert data[2] == 4
+    assert data[3] == 4
+}
+
+test "rectangle fields are little endian" {
+    let data: [u8; 2] = [0, 0]
+    field(mut data, 0, 1025)
+    assert data[0] == 1
+    assert data[1] == 4
+}

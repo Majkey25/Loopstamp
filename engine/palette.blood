@@ -1,0 +1,169 @@
+namespace loopstamp
+
+// 32^3 bins with frequency and full precision channel sums. Quantize only
+// to locate bins. A flat color in a bin of its own survives exactly.
+priv const BINS: u64 = 32768
+priv const LIST: u64 = 131072
+priv const BOX: u64 = 163840
+priv const AXIS: u64 = 165120
+priv const WORDS: u64 = 165152
+
+priv fn bin(rgb: [u8], i: u64) -> u64 {
+    (rgb[i].to_u64() >> 3) * 1024 + (rgb[i + 1].to_u64() >> 3) * 32 + (rgb[i + 2].to_u64() >> 3)
+}
+
+@export("train")
+pub fn train(rgba: [u8], mut hist: [i32]) -> i32 {
+    if hist.len() < WORDS || rgba.len() % 4 != 0 { return -1 }
+    // A coprime stride avoids locking on to the width of most screen captures.
+    let stride: u64 = if rgba.len() > 800000 { 68 } else { 4 }
+    let i: u64 = 0
+    while i < rgba.len() {
+        let p = bin(rgba, i) * 4
+        if hist[p] < 4000000 {
+            hist[p] += 1
+            for c in 0..3 { hist[p + 1 + c] += rgba[i + c].to_i32() }
+        }
+        i += stride
+    }
+    0
+}
+
+priv fn component(k: i32, c: i32) -> i32 {
+    if c == 0 { k >> 10 } else if c == 1 { (k >> 5) & 31 } else { k & 31 }
+}
+
+// Each box refers to a range of occupied bin indices in the same list.
+// Select by population times squared spread, with a cap for flat backgrounds.
+priv fn describe(mut h: [i32], pos: u64, first: u64, last: u64) {
+    let count: i32 = 0
+    let best: i32 = -1
+    let axis: i32 = 0
+    for ch in 0..3 {
+        let low: i32 = 32
+        let high: i32 = -1
+        for j in first..last {
+            let key = h[LIST + j]
+            let v = component(key, ch.to_i32())
+            low = std.num.min(low, v)
+            high = std.num.max(high, v)
+            if ch == 0 { count += h[4 * key.to_u64()] }
+        }
+        if high - low > best {
+            axis = ch.to_i32()
+            best = high - low
+        }
+    }
+    h[pos] = first.to_i32()
+    h[pos + 1] = last.to_i32()
+    h[pos + 2] = count
+    h[pos + 3] = axis
+    h[pos + 4] = best * best * std.num.min(count + 32, 32768)
+}
+
+priv fn divide(mut h: [i32], pos: u64, next: u64) {
+    let a = h[pos].to_u64()
+    let b = h[pos + 1].to_u64()
+    let axis = h[pos + 3]
+    for i in 0..32 { h[AXIS + i] = 0 }
+    let high: u64 = 0
+    for j in a..b {
+        let key = h[LIST + j]
+        let v = component(key, axis).to_u64()
+        high = std.num.max(high, v)
+        h[AXIS + v] += h[key.to_u64() * 4]
+    }
+    let half = (h[pos + 2] + 1) / 2
+    let cut: u64 = 0
+    while cut + 1 < high && half > h[AXIS + cut] {
+        half -= h[AXIS + cut]
+        cut += 1
+    }
+    let pivot = a
+    for j in a..b {
+        let key = h[LIST + j]
+        if component(key, axis).to_u64() <= cut {
+            h[LIST + j] = h[LIST + pivot]
+            h[LIST + pivot] = key
+            pivot += 1
+        }
+    }
+    describe(mut h, pos, a, pivot)
+    describe(mut h, next, pivot, b)
+}
+
+@export("palette")
+pub fn palette(mut h: [i32], mut colors: [u8], mut lut: [u8]) -> i32 {
+    if h.len() < WORDS || colors.len() < 768 || lut.len() < BINS { return -1 }
+    let bins: u64 = 0
+    for k in 0..BINS {
+        if h[k * 4] > 0 {
+            h[LIST + bins] = k.to_i32()
+            bins += 1
+        }
+    }
+    if bins == 0 { return -2 }
+    describe(mut h, BOX, 0, bins)
+    let n: u64 = 1
+    // Reserve eight anchors for flashes between samples and 255 for transparency.
+    while n < 247 && n < bins {
+        let best = BOX
+        for j in 0..n {
+            if h[BOX + 5 * j + 4] > h[best + 4] { best = BOX + 5 * j }
+        }
+        if h[best + 4] == 0 { break }
+        divide(mut h, best, BOX + 5 * n)
+        n += 1
+    }
+    for k in 0..n {
+        let pos = BOX + 5 * k
+        let a = h[pos].to_u64()
+        let b = h[pos + 1].to_u64()
+        let count = h[pos + 2].to_i64()
+        if count == 0 { return -3 }
+        for c in 0..3 {
+            let sum: i64 = 0
+            for j in a..b {
+                sum += h[h[LIST + j].to_u64() * 4 + 1 + c].to_i64()
+            }
+            colors[3 * k + c] = ((sum + count / 2) / count).to_u8()
+        }
+    }
+
+    // A one-frame cursor or status light might never appear in the training
+    // frames. Without anchors a monochrome sample can erase that event.
+    for k in 0..8 {
+        colors[3 * n] = ((k >> 2) * 255).to_u8()
+        colors[3 * n + 1] = (((k >> 1) & 1) * 255).to_u8()
+        colors[3 * n + 2] = ((k & 1) * 255).to_u8()
+        n += 1
+    }
+
+    // Fill even the unseen bins, since later frames can introduce new colors.
+    for k in 0..BINS {
+        let best: i32 = 1000000
+        let pick: u64 = 0
+        let count = h[4 * k]
+        let r = if count > 0 { h[k * 4 + 1] / count } else { component(k.to_i32(), 0) * 8 + 4 }
+        let g = if count > 0 { h[k * 4 + 2] / count } else { component(k.to_i32(), 1) * 8 + 4 }
+        let b = if count > 0 { h[k * 4 + 3] / count } else { component(k.to_i32(), 2) * 8 + 4 }
+        for j in 0..n {
+            let dr = colors[j * 3].to_i32() - r
+            let dg = colors[j * 3 + 1].to_i32() - g
+            let db = colors[j * 3 + 2].to_i32() - b
+            let distance = 3 * dr * dr + 4 * dg * dg + 2 * db * db
+            if distance < best {
+                best = distance
+                pick = j
+            }
+        }
+        lut[k] = pick.to_u8()
+    }
+    n.to_i32()
+}
+
+test "bin follows RGB, not alpha" {
+    let rgba: [u8; 8] = [255, 0, 0, 230, 0, 255, 255, 255]
+    assert bin(rgba, 0) == 31744
+    assert bin(rgba, 4) == 1023
+}

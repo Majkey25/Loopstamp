@@ -1,0 +1,22 @@
+{
+  "name": "loopstamp",
+  "description": "Local screen recording and GIF editing with a Blood encoder",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MS-PL",
+  "private": true,
+  "homepage": "https://majkey25.github.io/Loopstamp/",
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "scripts": {
+    "test": "node --test",
+    "offline": "node scripts/offline.mjs",
+    "browser": "node scripts/browser.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "omggif": "1.0.10",
+    "playwright-core": "1.66.1"
+  }
+}
