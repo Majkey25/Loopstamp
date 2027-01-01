@@ -33,7 +33,8 @@ const timeline = $('timeline');
 const film = $('film');
 const previewContext = $('preview').getContext('2d');
 const buffer = document.createElement('canvas');
-const bufferContext = buffer.getContext('2d');
+// Opaque letterboxing replaces every pixel when a recorded window changes shape.
+const bufferContext = buffer.getContext('2d', { alpha: false });
 
 const state = {
   mode: 'loading', // loading, edit, requesting, recording, exporting, result

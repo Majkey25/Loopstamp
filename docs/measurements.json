@@ -1,0 +1,32 @@
+{
+  "chromium": "159.0.8154.113",
+  "results": [
+    {
+      "width": 320,
+      "height": 180,
+      "frames": 50,
+      "fps": 10,
+      "fullBytes": 1104719,
+      "deltaBytes": 153467,
+      "savingPercent": 86.1
+    },
+    {
+      "width": 640,
+      "height": 360,
+      "frames": 50,
+      "fps": 10,
+      "fullBytes": 2862509,
+      "deltaBytes": 396252,
+      "savingPercent": 86.2
+    },
+    {
+      "width": 960,
+      "height": 540,
+      "frames": 50,
+      "fps": 10,
+      "fullBytes": 4912794,
+      "deltaBytes": 666379,
+      "savingPercent": 86.4
+    }
+  ]
+}

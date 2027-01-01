@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="435" viewBox="0 0 1000 435" role="img" aria-labelledby="heading info">
+  <title id="heading">Size of the same GIF with and without frame differences</title>
+  <desc id="info">Identical decoded pixels and timing. Encoding differences saves between 85.7 and 86.1 percent for the Coast ride sample.</desc>
+  <rect width="1000" height="435" rx="16" fill="#191b1e"/>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="20" fill="#f3f5f5">
+  <text x="40" y="48" font-size="29" font-weight="700">Same 50 frames, fewer bytes</text>
+  <path d="M40 77h17v17H40z" fill="#778891"/><text x="69" y="92" font-size="17">Full frames</text>
+  <path d="M200 77h17v17h-17z" fill="#ccf242"/><text x="229" y="92" font-size="17">Changed regions</text>
+  <text x="954" y="92" font-size="17" text-anchor="end" fill="#b7c2ca">Size saved</text>
+  <g transform="translate(0 126)">
+    <text x="40" y="33" font-weight="600">320 × 180</text>
+    <rect x="200" width="116.9" height="22" rx="3" fill="#778891"/>
+    <rect x="200" y="32" width="16.2" height="22" rx="3" fill="#ccf242"/>
+    <g font-size="17"><text x="329.9" y="17">1,079 KiB</text>
+      <text x="229.2" y="49">150 KiB</text></g>
+    <text x="954" y="33" fill="#ccf242" text-anchor="end" font-weight="600">86.1%</text>
+  </g>
+  <g transform="translate(0 218)">
+    <text x="40" y="33" font-weight="600">640 × 360</text>
+    <rect x="200" width="303.0" height="22" rx="3" fill="#778891"/>
+    <rect x="200" y="32" width="41.9" height="22" rx="3" fill="#ccf242"/>
+    <g font-size="17"><text x="516" y="17">2,795 KiB</text>
+      <text x="254.9" y="49">387 KiB</text></g>
+    <text x="954" y="33" fill="#ccf242" text-anchor="end" font-weight="600">86.2%</text>
+  </g>
+  <g transform="translate(0 310)">
+    <text x="40" y="33" font-weight="600">960 × 540</text>
+    <rect x="200" width="520.0" height="22" rx="3" fill="#778891"/>
+    <rect x="200" y="32" width="70.5" height="22" rx="3" fill="#ccf242"/>
+    <g font-size="17"><text x="733" y="17">4,798 KiB</text>
+      <text x="283.5" y="49">651 KiB</text></g>
+    <text x="954" y="33" fill="#ccf242" text-anchor="end" font-weight="600">86.4%</text>
+  </g>
+  <text x="40" y="407" font-size="16" fill="#b7c2ca">Coast ride  /  5 seconds at 10 fps  /  Same palette and LZW encoder  /  1 KiB = 1,024 bytes</text>
+  </g>
+</svg>
