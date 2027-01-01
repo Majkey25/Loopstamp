@@ -101,6 +101,15 @@ test('the demo source matches the contract', () => {
   assert.deepEqual({ name, width, height, duration }, { name: 'Coast ride', width: 1280, height: 720, duration: 5 });
 });
 
+test('a change of recording aspect ratio adds bars without stretching', async () => {
+  const source = await openVideo(new File(['x'], 'resized.webm'));
+  Object.assign(videos[0], { videoWidth: 500, videoHeight: 500 });
+  const ctx = fakeContext();
+  await source.draw(ctx, 0.1, 320, 180);
+  assert.deepEqual(ctx.drawImage.mock.calls[0].arguments, [videos[0], 70, 0, 180, 180]);
+  source.dispose();
+});
+
 test('a file draws at the requested time and stays inside the clip', async () => {
   Object.assign(media, { start: 1, end: 4 });
   const source = await openVideo(new File(['x'], 'my.trip.mp4'));

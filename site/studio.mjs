@@ -1,5 +1,5 @@
 import { demoSource, openVideo, recordScreen } from './media.mjs';
-import { exportGif } from './export.mjs';
+import { exportGif, frameTiming } from './export.mjs';
 
 const MiB = 1024 * 1024;
 const MAX_SECONDS = 20;
@@ -204,6 +204,7 @@ function adopt(rawSource, { isExample = false } = {}) {
 
 async function loadVideo(file) {
   if (!canSwap()) return;
+  const previous = state.mode;
   hideNotice();
   pause();
   $('loading-text').textContent = `Opening ${file.name || 'clip'}`;
@@ -211,7 +212,7 @@ async function loadVideo(file) {
   try {
     adopt(await openVideo(file));
   } catch (error) {
-    setMode('edit');
+    setMode(previous);
     notify(messageOf(error, 'This video could not be opened. Try another file.'), 'error');
   }
 }
@@ -229,6 +230,7 @@ let recording = null;
 
 async function startRecording() {
   if (!canSwap()) return;
+  const previous = state.mode;
   hideNotice();
   pause();
   try {
@@ -247,7 +249,7 @@ async function startRecording() {
     $('play').focus();
   } catch (error) {
     recording = null;
-    setMode('edit');
+    setMode(previous);
     $('record').focus();
     const declined = error?.name === 'NotAllowedError' || error?.name === 'AbortError';
     notify(messageOf(error, 'The recording failed. Try again.'), declined ? 'info' : 'error');
@@ -294,8 +296,10 @@ function paint() {
 async function drawPreview(time) {
   const { source } = state;
   try {
-    // The last instant of a clip has no frame of its own.
-    await source.draw(bufferContext, clamp(time, 0, Math.max(0, source.duration - 0.01)), buffer.width, buffer.height);
+    const timing = frameTiming(state.end - state.start, state.fps);
+    const selected = time >= state.start && time < state.end;
+    const sample = selected ? state.start + timing.sample(timing.indexAt(time - state.start)) : time;
+    await source.draw(bufferContext, clamp(sample, 0, Math.max(0, source.duration - 0.001)), buffer.width, buffer.height);
     if (source === state.source) previewContext.drawImage(buffer, 0, 0);
   } catch (error) {
     if (source !== state.source) return;
@@ -337,7 +341,8 @@ async function tick(run) {
     time = state.start;
     anchor = { time, at: performance.now() };
   }
-  const shown = state.start + Math.floor((time - state.start) * state.fps + 1e-6) / state.fps;
+  const timing = frameTiming(state.end - state.start, state.fps);
+  const shown = state.start + timing.boundary(timing.indexAt(time - state.start)) / 100;
   if (shown !== state.time) await seek(shown);
   requestAnimationFrame(() => tick(run));
 }
@@ -351,6 +356,16 @@ const togglePlay = () => (state.playing ? pause() : play());
 
 function step(seconds) {
   pause();
+  if (Math.abs(seconds) < 1 && state.time >= state.start && state.time <= state.end) {
+    const timing = frameTiming(state.end - state.start, state.fps);
+    const elapsed = state.time - state.start;
+    const index = timing.indexAt(elapsed);
+    const next = seconds > 0 ? index + 1 : index - Number(timing.boundary(index) >= elapsed * 100 - 1e-6);
+    if (next >= 0 && next < timing.frames) {
+      seek(state.start + timing.boundary(next) / 100);
+      return;
+    }
+  }
   seek(state.time + seconds);
 }
 
@@ -631,7 +646,7 @@ function renderSettings() {
   $('fps-help').textContent = `Up to ${formatSeconds(maxLength())} at ${fps} fps.`;
   $('sum-size').textContent = `${width} × ${Math.max(1, Math.round(width * source.height / source.width))} px`;
   $('sum-length').textContent = formatSeconds(length);
-  $('sum-frames').textContent = `${clamp(Math.round(length * fps), 1, MAX_FRAMES)} of ${MAX_FRAMES} max`;
+  $('sum-frames').textContent = `${frameTiming(length, fps).frames} of ${MAX_FRAMES} max`;
 }
 
 function setRate(value) {
@@ -880,6 +895,11 @@ function showResult({ blob, width, height, fps, frames }, request) {
   if (resultUrl) URL.revokeObjectURL(resultUrl);
   resultUrl = URL.createObjectURL(blob);
   const image = $('result-image');
+  // Never reuse a previous result while the new image is decoding.
+  image.hidden = true;
+  image.removeAttribute('src');
+  $('result-still').hidden = true;
+  $('result-still').width = 0;
   image.width = width;
   image.height = height;
   image.alt = `Exported GIF of ${source.name}`;
@@ -897,6 +917,7 @@ let resultPlaying = true;
 /** Browsers cannot pause a GIF, so a still of its first frame stands in. */
 async function setResultPlaying(playing) {
   resultPlaying = playing;
+  const url = resultUrl;
   setIcon($('result-toggle-icon'), playing ? 'pause' : 'play');
   $('result-toggle-text').textContent = playing ? 'Pause' : 'Play GIF';
   const image = $('result-image');
@@ -905,15 +926,19 @@ async function setResultPlaying(playing) {
     try {
       await image.decode();
     } catch {
+      if (url === resultUrl && !resultPlaying && state.mode === 'result') {
+        notify('This browser could not display a still preview. Open the GIF to check it before sharing.', 'error');
+      }
       return;
     }
-    if (resultPlaying) return;
+    if (resultPlaying || url !== resultUrl || state.mode !== 'result') return;
     still.width = image.naturalWidth;
     still.height = image.naturalHeight;
     still.getContext('2d').drawImage(image, 0, 0);
   }
   still.hidden = playing;
   image.hidden = !playing;
+  renderResultScale();
 }
 
 function renderResultScale() {

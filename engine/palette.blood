@@ -105,8 +105,8 @@ pub fn palette(mut h: [i32], mut colors: [u8], mut lut: [u8]) -> i32 {
     if bins == 0 { return -2 }
     describe(mut h, BOX, 0, bins)
     let n: u64 = 1
-    // Reserve eight anchors for flashes between samples and 255 for transparency.
-    while n < 247 && n < bins {
+    // Keep room for eight anchors, 24 exact colors and transparency.
+    while n < 223 && n < bins {
         let best = BOX
         for j in 0..n {
             if h[BOX + 5 * j + 4] > h[best + 4] { best = BOX + 5 * j }

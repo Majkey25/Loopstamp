@@ -58,9 +58,14 @@ export async function createEncoder(width, height, { fullFrames = false } = {}) 
     },
     begin() {
       ensure(!size && samples);
-      checked(wasm.palette(base, words, colors, 768, lut, 32768));
+      const count = checked(wasm.palette(base, words, colors, 768, lut, 32768));
+      // Reuse the histogram for LZW and an exact-color table that persists across frames.
+      const extras = new Int32Array(wasm.memory.buffer, base + 4 * 16384, 1026);
+      extras.fill(0);
+      extras[1024] = count;
+      extras[1025] = Number(count < 231);
       append(Uint8Array.of(71, 73, 70, 56, 57, 97, width, width >> 8, height, height >> 8, 247, 0, 0));
-      append(memory.slice(colors, colors + 768));
+      append(memory.subarray(colors, colors + 768));
       // NETSCAPE2.0 loop extension. Repeat indefinitely.
       append(Uint8Array.of(33, 255, 11, 78, 69, 84, 83, 67, 65, 80, 69, 50, 46, 48, 3, 1, 0, 0, 0));
     },
@@ -68,9 +73,8 @@ export async function createEncoder(width, height, { fullFrames = false } = {}) 
       ensure(size);
       if (!Number.isInteger(delay) || delay < 2 || delay > 65535) throw new RangeError('Invalid frame delay.');
       copy(rgba);
-      // The histogram is no longer needed. Reuse it for the LZW dictionary.
       const len = checked(wasm.frame(width, height, last && !fullFrames ? 0 : 1, input, 4 * n, lut, 32768,
-        previous, n, delta, n, base, 16384, output, 2 * n + 32));
+        colors, 768, previous, n, delta, n, base, 17410, output, 2 * n + 32));
       if (!len) {
         const total = (last[4] | last[5] << 8) + delay;
         if (total > 65535) throw new RangeError('One continuous frame cannot exceed 655 seconds.');

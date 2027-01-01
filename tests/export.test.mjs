@@ -49,7 +49,23 @@ globalThis.OffscreenCanvas = class {
   }
 };
 
-const { exportGif } = await import('../site/export.mjs');
+const { exportGif, frameTiming } = await import('../site/export.mjs');
+
+test('300 seeks at 15 fps each land in a different source frame', () => {
+  const timing = frameTiming(20, 15);
+  for (let i = 0; i < timing.frames; i++) assert.equal(Math.floor(timing.sample(i) * 15), i);
+  assert.ok(frameTiming(.001, 24).sample(0) < .001);
+});
+
+test('playback and export use the same rounded GIF time boundaries', () => {
+  const timing = frameTiming(1.1, 5);
+  assert.equal(timing.frames, 6);
+  assert.deepEqual(Array.from({ length: 7 }, (_, i) => timing.boundary(i)), [0, 18, 37, 55, 73, 92, 110]);
+  for (let t = 0; t < 110; t++) {
+    const index = timing.indexAt(t / 100);
+    assert.ok(timing.boundary(index) <= t && t < timing.boundary(index + 1));
+  }
+});
 
 function fakeSource(options = {}) {
   const source = {

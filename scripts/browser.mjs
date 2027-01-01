@@ -101,7 +101,7 @@ try {
     }
     draw();
     const timer = setInterval(draw, 40);
-    Object.defineProperty(navigator.mediaDevices, 'getDisplayMedia', { value: async options => {
+    Object.defineProperty(navigator.mediaDevices, 'getDisplayMedia', { configurable: true, value: async options => {
       if (options.audio) throw new Error('Requested audio');
       window.testStream = canvas.captureStream(24);
       return window.testStream;
@@ -139,10 +139,36 @@ try {
   });
   await page.waitForFunction(() => document.getElementById('clip-name').textContent.includes('sample'));
   await mode('edit');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await click('export');
   await mode('result');
   const imported = new omggif.GifReader(await save('imported.gif'));
   assert.ok(imported.numFrames() >= 3, 'Imported video is frozen');
+  await page.locator('#result-still').waitFor();
+  const previous = await page.locator('#download').getAttribute('href');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.mediaDevices, 'getDisplayMedia', { value: async () => {
+      throw new DOMException('Test denial', 'NotAllowedError');
+    } });
+  });
+  await click('record');
+  await page.locator('#notice').waitFor();
+  await mode('result');
+  assert.equal(await page.locator('#download').getAttribute('href'), previous);
+  await click('notice-close');
+  await click('edit-again');
+  await click('draw-cover');
+  await page.locator('#draw-layer').press('Enter');
+  await page.evaluate(() => {
+    HTMLImageElement.prototype.decode = async () => { throw new Error('Simulate decode failure'); };
+  });
+  await click('export');
+  await page.locator('#notice').waitFor();
+  await mode('result');
+  assert.equal(await page.locator('#result-still').isHidden(), true);
+  assert.equal(await page.locator('#result-still').evaluate(canvas => canvas.width), 0);
+  assert.equal(await page.locator('#result-image').isHidden(), true);
+  console.log('PASS picker cancellation and failed decode cannot redisplay an old still');
   assert.deepEqual(errors, []);
   assert.ok(requests.every(([method, path]) => method === 'GET' && path.startsWith(new URL('.', url).href)));
   if (url === offline) assert.deepEqual(requests, []);

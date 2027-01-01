@@ -207,7 +207,10 @@ async function videoSource(blob, name, { seconds, signal } = {}) {
         await seek(Math.min(start + Math.max(0, timeSeconds || 0), last));
         // Transparent video must not show the previous frame.
         ctx.clearRect(0, 0, drawWidth, drawHeight);
-        ctx.drawImage(video, 0, 0, drawWidth, drawHeight);
+        const scale = Math.min(drawWidth / video.videoWidth, drawHeight / video.videoHeight);
+        const w = Math.round(video.videoWidth * scale);
+        const h = Math.round(video.videoHeight * scale);
+        ctx.drawImage(video, Math.floor((drawWidth - w) / 2), Math.floor((drawHeight - h) / 2), w, h);
       },
       dispose,
     };

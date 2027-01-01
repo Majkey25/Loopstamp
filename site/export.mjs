@@ -23,6 +23,25 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 // Exports from one source share this queue. A canceled export can leave a seek in flight.
 const drawQueues = new WeakMap();
 
+// GIF delays are whole centiseconds. Use the same boundaries in the editor
+// and the encoder, even when the frame rate does not divide the selection.
+export function frameTiming(seconds, fps) {
+  const duration = Math.max(2, Math.round(seconds * 100));
+  const frames = clamp(Math.round(duration / 100 * fps), 1, Math.min(MAX_FRAMES, Math.floor(duration / 2)));
+  const boundary = index => Math.round(index * duration / frames);
+  const indexAt = elapsed => {
+    const ticks = Math.floor(elapsed * 100 + 1e-6);
+    let index = clamp(Math.floor(ticks * frames / duration), 0, frames - 1);
+    if (index + 1 < frames && boundary(index + 1) <= ticks) index++;
+    return index;
+  };
+  // Seek inside each interval. Seeking to a rounded boundary can return
+  // the previous video frame and skip the next one at the same frame rate.
+  const sample = index => Math.min(seconds - Math.min(0.001, seconds / 2),
+    (boundary(index) + boundary(index + 1)) / 200);
+  return { frames, boundary, indexAt, sample };
+}
+
 /**
  * Renders a trimmed clip to a GIF. Limits are applied silently, so read the
  * returned width, height, fps and frames for what was produced.
@@ -42,7 +61,7 @@ export async function exportGif(source, {
     width: planWidth,
     height: Math.max(1, Math.round(planWidth * source.height / source.width)),
     fps: planFps,
-    frames: clamp(Math.round(clip.centiseconds / 100 * planFps), 1, Math.min(MAX_FRAMES, Math.floor(clip.centiseconds / 2))),
+    ...frameTiming(clip.seconds, planFps),
   });
   const firstWidth = Math.max(1, Math.floor(Math.min(
     clamp(width, MIN_WIDTH, MAX_WIDTH),
@@ -101,9 +120,9 @@ export async function exportGif(source, {
 async function encode(source, clip, plan, mask, maxBytes, signal, report, isRetry) {
   const { width, height, frames } = plan;
   const ctx = createContext(width, height);
-  const boundary = (index) => Math.round(index * clip.centiseconds / frames);
+  const { boundary } = plan;
   const readFrame = async (index) => {
-    await drawFrame(source, ctx, clip.start + boundary(index) / 100, width, height, signal);
+    await drawFrame(source, ctx, clip.start + plan.sample(index), width, height, signal);
     if (mask) coverMask(ctx, mask, width, height);
     return ctx.getImageData(0, 0, width, height).data;
   };
@@ -161,7 +180,7 @@ function readClip(source, start, end) {
   const from = Math.max(0, start);
   const to = Math.min(end, limit, from + MAX_SECONDS);
   if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) throw new RangeError('The trim must end after it starts.');
-  return { start: from, centiseconds: Math.max(2, Math.round((to - from) * 100)) };
+  return { start: from, seconds: to - from, centiseconds: Math.max(2, Math.round((to - from) * 100)) };
 }
 
 function readMask(mask) {

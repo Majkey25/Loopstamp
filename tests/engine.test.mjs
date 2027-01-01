@@ -91,6 +91,25 @@ test('a brief cursor flash outside the palette samples remains visible', async (
   assert.deepEqual(out, pixels);
 });
 
+test('preserve low-contrast UI edges and the color of a toast outside the samples', async () => {
+  const enc = await createEncoder(64, 32);
+  const a = image(64, 32, (x, y) => y < 16
+    ? (x < 32 ? [255, 255, 255] : [249, 250, 251])
+    : (x < 32 ? [24, 24, 24] : [31, 31, 31]));
+  const b = a.slice();
+  for (let i = 0; i < 32; i++) b.set([22, 163, 74], i * 4);
+  enc.sample(a);
+  enc.begin();
+  enc.add(a, 10);
+  enc.add(b, 10);
+  const r = new omggif.GifReader(enc.finish());
+  const decoded = new Uint8Array(a.length);
+  for (const [i, expected] of [a, b].entries()) {
+    r.decodeAndBlitFrameRGBA(i, decoded);
+    assert.equal(decoded.findIndex((v, j) => v !== expected[j]), -1, 'UI color changed');
+  }
+});
+
 test('dimensions, byte counts and call order are checked', async () => {
   await assert.rejects(createEncoder(0, 1), RangeError);
   await assert.rejects(createEncoder(65536, 1), RangeError);

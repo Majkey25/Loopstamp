@@ -59,16 +59,57 @@ priv fn field(mut data: [u8], offset: u64, value: u64) {
     data[offset + 1] = (value >> 8).to_u8()
 }
 
-// Use a fixed global palette. A delta only needs the bounding rectangle of
+// The first 16384 scratch words belong to LZW. The next 1024 hold a small
+// persistent table for exact RGB colors. An empty slot has a zero key.
+priv const EXTRA: u64 = 16384
+priv const USED: u64 = 17408
+priv const SIMPLE: u64 = 17409
+
+priv fn rgb(p: [u8], i: u64) -> i32 {
+    p[i].to_i32() * 65536 + p[i + 1].to_i32() * 256 + p[i + 2].to_i32()
+}
+
+priv fn find_slot(keys: [i32], value: i32) -> u64 {
+    let s = ((value ^ (value >> 7) ^ (value >> 16)) & 511).to_u64()
+    while keys[EXTRA + s] != 0 && keys[EXTRA + s] != value + 1 { s = (s + 1) & 511 }
+    EXTRA + s
+}
+
+// Keep low-contrast borders distinct. Append only, never recolor an earlier
+// frame. On complex clips reserve the extra entries for flat UI regions.
+priv fn extend_palette(pixels: [u8], lut: [u8], mut colors: [u8], mut keys: [i32]) {
+    let i: u64 = 0
+    while keys[USED] < 255 && i < pixels.len() {
+        let value = rgb(pixels, i)
+        if keys[SIMPLE] != 0 || (i + 11 < pixels.len() && value == rgb(pixels, i + 4) && value == rgb(pixels, i + 8)) {
+            let j = lut[bin(pixels, i)].to_u64() * 3
+            if rgb(colors, j) != value {
+                let slot = find_slot(keys, value)
+                if keys[slot] == 0 {
+                    let index = keys[USED]
+                    keys[slot] = value + 1
+                    keys[slot + 512] = index
+                    for c in 0..3 { colors[3 * index.to_u64() + c] = pixels[i + c] }
+                    keys[USED] += 1
+                }
+            }
+        }
+        i += 4
+    }
+}
+
+// A delta only needs the bounding rectangle of
 // the changed pixels. Interior pixels that stayed the same use index 255.
 @export("frame")
-pub fn frame(width: i32, height: i32, first: i32, rgba: [u8], lut: [u8], mut prev: [u8], mut delta: [u8], mut dict: [i32], mut data: [u8]) -> i32 {
+pub fn frame(width: i32, height: i32, first: i32, rgba: [u8], lut: [u8], mut colors: [u8], mut prev: [u8], mut delta: [u8], mut dict: [i32], mut data: [u8]) -> i32 {
     if width <= 0 || height <= 0 || width > 65535 || height > 65535 { return -1 }
     let w = width.to_u64()
     let h = height.to_u64()
     let n = w * h
     if n > 4194304 || rgba.len() != 4 * n || lut.len() < 32768 || prev.len() < n || delta.len() < n { return -2 }
-    if dict.len() < 16384 || data.len() < 2 * n + 32 { return -3 }
+    if dict.len() < 17410 || data.len() < 2 * n + 32 || colors.len() < 768 { return -3 }
+    if dict[USED] < 1 || dict[USED] > 255 { return -4 }
+    extend_palette(rgba, lut, mut colors, mut dict)
     let left = w
     let right: u64 = 0
     let top = h
@@ -76,7 +117,8 @@ pub fn frame(width: i32, height: i32, first: i32, rgba: [u8], lut: [u8], mut pre
     for y in 0..h {
         for x in 0..w {
             let i = y * w + x
-            let color = lut[bin(rgba, i * 4)]
+            let slot = find_slot(dict, rgb(rgba, i * 4))
+            let color = if dict[slot] != 0 { dict[slot + 512].to_u8() } else { lut[bin(rgba, i * 4)] }
             if first == 0 && color == prev[i] {
                 delta[i] = 255
             } else {
